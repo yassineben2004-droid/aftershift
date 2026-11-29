@@ -12,6 +12,9 @@ const C = require('../catalogo.js');
 const RADICE = path.join(__dirname, '..');
 const SITO = 'https://aftershiftstore.shop';
 const fmt = C.fmt;
+const barr = p => p.prezzoPrima > p.prezzo ? `<s class="barrato">${fmt(p.prezzoPrima)}</s>` : '';
+// testi cambiati dalla dashboard Centrale (sovrascrivono quelli qui sotto)
+const MOD = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'testi-modificati.json'), 'utf8')); } catch (e) { return {}; } })();
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
 
 const S2 = C.sconti[2], S3 = C.sconti[3];
@@ -93,7 +96,7 @@ function card(id, etichetta) {
   const p = C.prodotti[id];
   return `<a class="card" href="${p.pagina}">
       <div class="shot">${etichetta ? `<span class="etq">${etichetta}</span>` : ''}<img src="${p.foto[0]}" alt="${esc(p.nome)}" loading="lazy" onerror="pmManca(this)"></div>
-      <div class="info"><span class="nm">${esc(p.nome)}</span><span class="pr">${fmt(p.prezzo)} <small>· 2 pezzi -${S2}%</small></span><span class="vai">Scopri →</span></div>
+      <div class="info"><span class="nm">${esc(p.nome)}</span><span class="pr">${barr(p)}${fmt(p.prezzo)} <small>· 2 pezzi -${S2}%</small></span><span class="vai">Scopri →</span></div>
     </a>`;
 }
 
@@ -126,10 +129,10 @@ ${accento ? `<style>:root{--accento:${accento};--accento-chiaro:${chiaro(accento
 
 /* ---------- product page ---------- */
 function paginaProdotto(id) {
-  const p = C.prodotti[id], t = T[id];
+  const p = C.prodotti[id], t = Object.assign({}, T[id], MOD[id] || {});
   const url = `${SITO}/${p.pagina}`;
   const faq = [...t.faq, ...FAQ_COMUNI];
-  const altri = C.ordine.filter(x => x !== id);
+  const altri = C.visibili.filter(x => x !== id);
 
   return `${head({ titolo: t.titolo, meta: t.meta, url, og: t.og || p.foto[0], accento: p.accento, tipo: 'product', prezzo: p.prezzo })}
 <body data-prodotto="${id}">
@@ -152,7 +155,7 @@ ${TOPBAR}
     <div class="info">
       <span class="badge">${t.badge}</span>
       <h1>${esc(p.nome)}</h1>
-      <div class="prezzo-top">${fmt(p.prezzo)}<small>al paio · spedizione gratuita</small></div>
+      <div class="prezzo-top">${barr(p)}${fmt(p.prezzo)}<small>al paio · spedizione gratuita</small></div>
       <p class="sub">${t.sub}</p>
 
       <div class="chips">
@@ -212,7 +215,7 @@ ${faq.map(([q, a], i) => `  <details${i ? '' : ' open'}><summary>${q}</summary><
 ${FOOTER}
 
 <div class="sticky" id="sticky">
-  <div class="p" id="prezzoSticky">${fmt(p.prezzo)}<small>1 ${p.unita[0]}</small></div>
+  <div class="p" id="prezzoSticky">${barr(p)}${fmt(p.prezzo)}<small>1 ${p.unita[0]}</small></div>
   <button class="cta" id="compra2" type="button">Aggiungi al carrello</button>
 </div>
 
@@ -228,7 +231,7 @@ ${ANALYTICS}
 
 /* ---------- homepage ---------- */
 function homepage() {
-  const min = Math.min(...C.ordine.map(id => C.prodotti[id].prezzo));
+  const min = Math.min(...C.visibili.map(id => C.prodotti[id].prezzo));
   const etichette = { ankle: 'IL PIÙ VENDUTO' };
   return `${head({ titolo: 'AfterShift — Relax per chi non si siede mai', meta: `Relax dopo il turno per infermiere, parrucchiere, cuochi, magazzinieri e commesse. Spedizione gratuita in tutta Italia, -${S2}% su 2 pezzi e -${S3}% da 3 in su.`, url: SITO + '/', og: 'img/ankle-1.jpg', tipo: 'website' })}
 <body>
@@ -253,7 +256,7 @@ ${TOPBAR}
 <section class="wrap" id="shop">
   <h2>I prodotti AfterShift</h2>
   <div class="griglia">
-    ${C.ordine.map(id => card(id, etichette[id])).join('\n    ')}
+    ${C.visibili.map(id => card(id, etichette[id])).join('\n    ')}
   </div>
 </section>
 
@@ -295,3 +298,18 @@ for (const id of C.ordine) {
 fs.writeFileSync(path.join(RADICE, 'index.html'), homepage());
 scritti.push('index.html');
 console.log('Pagine generate:\n  ' + scritti.join('\n  '));
+
+/* vercel.json: prodotti visibili raggiungibili, quelli nascosti rimandano alla home
+   (il file resta, pronto da riattivare). Tutto il resto del file non si tocca. */
+{
+  const vjF = path.join(RADICE, 'vercel.json');
+  const vj = JSON.parse(fs.readFileSync(vjF, 'utf8'));
+  const sorg = new Set(C.ordine.flatMap(id => { const f = C.prodotti[id].pagina; return ['/' + f, '/' + f.replace('.html', '')]; }));
+  if (vj.rewrites) vj.rewrites = C.visibili.map(id => ({ source: '/' + C.prodotti[id].pagina.replace('.html', ''), destination: '/' + C.prodotti[id].pagina }))
+    .concat(vj.rewrites.filter(r => !sorg.has(r.source)));
+  const altri = (vj.redirects || []).filter(r => !(sorg.has(r.source) && r.destination === '/'));
+  const nasc = C.ordine.filter(id => C.prodotti[id].nascosto).flatMap(id => { const f = C.prodotti[id].pagina; return ['/' + f, '/' + f.replace('.html', '')]; })
+    .map(source => ({ source, destination: '/', permanent: false }));
+  if (altri.length || nasc.length) vj.redirects = altri.concat(nasc); else delete vj.redirects;
+  fs.writeFileSync(vjF, JSON.stringify(vj, null, 2) + '\n');
+}

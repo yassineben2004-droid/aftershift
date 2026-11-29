@@ -51,9 +51,12 @@ CATALOGO.scontoPer = function (n) {
 
 // checks an item {p, ...options} and returns its price and description.
 // Returns null if anything is wrong (unknown product or option).
+// prodotti in vendita (esclusi quelli con nascosto: true)
+CATALOGO.visibili = CATALOGO.ordine.filter(id => !CATALOGO.prodotti[id].nascosto);
+
 CATALOGO.valuta = function (art) {
   const prod = art && CATALOGO.prodotti[art.p];
-  if (!prod) return null;
+  if (!prod || prod.nascosto) return null;   // prodotto nascosto = non ordinabile
   let prezzo = prod.prezzo;
   const parti = [];
   const scelte = {};
@@ -75,7 +78,9 @@ CATALOGO.totale = function (articoli) {
   const pieno = righe.reduce((s, r) => s + r.prezzo, 0);
   const pct = CATALOGO.scontoPer(righe.length);
   const importo = Math.round(pieno * (100 - pct) / 100);
-  return { righe, pieno, pct, importo, sconto: pieno - importo };
+  // prezzo di confronto (barrato): somma dei prezzoPrima, se più alti del prezzo
+  const confronto = righe.reduce((t, r) => { const pr = CATALOGO.prodotti[r.p]; return t + r.prezzo + (pr.prezzoPrima > pr.prezzo ? pr.prezzoPrima - pr.prezzo : 0); }, 0);
+  return { righe, pieno, pct, importo, sconto: pieno - importo, confronto };
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = CATALOGO;
