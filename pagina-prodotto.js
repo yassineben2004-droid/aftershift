@@ -97,16 +97,6 @@ new IntersectionObserver(([e]) => sticky.classList.toggle('on', !e.isIntersectin
 
 aggiorna();
 
-/* ---------- Christmas: 2 days processing + 12 business days delivery (worst case) before 12/23 ---------- */
-(function () {
-  const scadenza = new Date(2026, 11, 2, 23, 59);          // 2 dicembre 2026
-  const oggi = new Date();
-  if (oggi <= scadenza && oggi >= new Date(2026, 9, 15)) {
-    document.getElementById('natale-data').textContent = 'mercoledì 2 dicembre';
-    document.getElementById('natale').hidden = false;
-  }
-})();
-
 /* ---------- galleria: tocca una miniatura o scorri la foto ---------- */
 (function () {
   const foto = P.foto;

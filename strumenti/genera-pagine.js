@@ -55,7 +55,7 @@ const T = {
 /* stesse domande su tutte le pagine */
 const FAQ_COMUNI = [
   ['Come funzionano gli sconti bundle?', `Più pezzi metti nel carrello, più risparmi su tutto: 2 pezzi -${S2}%, 3 o più -${S3}%. Si applica da solo, senza codici.`],
-  ['Quanto ci mette la spedizione?', "Gli ordini vengono preparati in 1-2 giorni lavorativi, poi la consegna richiede 7-12 giorni lavorativi. La spedizione è gratuita in tutta Italia e ricevi il numero di tracciamento via email appena il pacco parte."],
+  ['Quanto ci vorrà per il mio pacco?', "La consegna richiede indicativamente 7-12 giorni lavorativi, più 1-2 giorni di preparazione dell'ordine. Ricevi il codice di tracciamento via email appena il pacco parte."],
   ['Resi e rimborsi', 'Puoi restituire il tuo ordine entro 14 giorni dalla consegna (diritto di recesso). Le spese di restituzione sono a carico del cliente e il rimborso arriva dopo che abbiamo ricevuto e controllato il prodotto. Tutti i dettagli in <a href="shipping.html#returns">Spedizioni e resi</a>.']
 ];
 
@@ -167,8 +167,6 @@ ${TOPBAR}
 ${p.opzioni.length ? `
       <div class="etichetta">SCEGLI LE OPZIONI</div>` : ''}
       <div id="pezzi"></div>
-
-      <div class="natale" id="natale" hidden>🎄 <span>Ordina entro <b id="natale-data"></b> per riceverlo prima di Natale</span></div>
 
       <button class="cta" id="compra" type="button">Aggiungi al carrello</button>
 
